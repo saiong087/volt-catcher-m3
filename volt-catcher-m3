@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>โวลต์แคตเชอร์ ม.3 (VOLT CATCHER) — เกมทบทวนไฟฟ้า ม.3</title>
+  <!-- นำเข้าฟอนต์ Chakra Petch, Noto Sans Thai และ Silkscreen เพื่อความคมชัด สระไม่ลอย -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Thai:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --ink: #1e293b;
+      --gb-cream: #fefce8;
+      --sky-top: #38bdf8;
+      --sky-bot: #bae6fd;
+      --grass-light: #86efac;
+      --grass-dark: #22c55e;
+      --accent-yellow: #facc15;
+      --ball-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      color: var(--ink);
+      font-family: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', 'Chakra Petch', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* กรอบหน้าต่างเกม Mobile-First */
+    .game-shell {
+      width: 100%;
+      max-width: 540px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (min-width: 640px) {
+      body {
+        justify-content: center;
+        padding: 12px;
+      }
+      .game-shell {
+        min-height: 700px;
+        max-height: 92vh;
+        border-radius: 20px;
+        border: 4px solid #334155;
+      }
+    }
+
+    /* ฉากต่อสู้สไตล์ Game Boy Color / GBA สีสดใส */
+    .arena-bg {
+      position: relative;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 58%, #dcfce7 58%, #86efac 100%);
+      border-bottom: 4px solid #1e293b;
+      overflow: hidden;
+    }
+
+    .arena-bg.theme-medium {
+      background: linear-gradient(180deg, #818cf8 0%, #e0e7ff 58%, #fef3c7 58%, #fde68a 100%);
+    }
+
+    .arena-bg.theme-large {
+      background: linear-gradient(180deg, #f97316 0%, #fed7aa 58%, #fee2e2 58%, #fca5a5 100%);
+    }
+
+    /* ก้อนเมฆเคลื่อนไหว */
+    @keyframes cloud-drift {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(620%); }
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 9999px;
+    }
+
+    .cloud-1 {
+      width: 68px; height: 22px; top: 18px; left: 0;
+      animation: cloud-drift 19s linear infinite;
+    }
+    .cloud-1::before { width: 28px; height: 28px; top: -12px; left: 10px; }
+    .cloud-1::after { width: 22px; height: 22px; top: -8px; right: 12px; }
+
+    .cloud-2 {
+      width: 52px; height: 18px; top: 48px; left: 0;
+      opacity: 0.72;
+      animation: cloud-drift 27s linear infinite;
+      animation-delay: -11s;
+    }
+    .cloud-2::before { width: 22px; height: 22px; top: -10px; left: 8px; }
+    .cloud-2::after { width: 16px; height: 16px; top: -6px; right: 8px; }
+
+    /* แท่นหญ้าวงรีสไตล์โปเกมอน */
+    .grass-platform-enemy {
+      position: absolute;
+      width: 156px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #bbf7d0 0%, #4ade80 65%, #16a34a 100%);
+      border: 3px solid #14532d;
+      bottom: -8px;
+      z-index: 1;
+      box-shadow: 0 5px 0 rgba(20, 83, 45, 0.28);
+    }
+
+    .grass-platform-player {
+      position: absolute;
+      width: 138px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #86efac 0%, #22c55e 65%, #15803d 100%);
+      border: 3px solid #14532d;
+      bottom: -6px;
+      z-index: 1;
+    }
+
+    /* กล่อง HUD สไตล์ GBA */
+    .gba-card {
+      background: #fefce8;
+      border: 3px solid #1e293b;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 #1e293b;
+    }
+
+    .gba-dialog {
+      background: #ffffff;
+      border: 3px solid #1e293b;
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 2px #e2e8f0, 3px 3px 0 #1e293b;
+    }
+
+    /* ปุ่มตัวเลือก 4 ข้อ */
+    .choice-btn {
+      background: #ffffff;
+      border: 2.5px solid #1e293b;
+      color: #0f172a;
+      border-radius: 12px;
+      box-shadow: 0 3px 0 #1e293b;
+      transition: transform 0.08s ease, background-color 0.12s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+
+    .choice-btn.correct {
+      background: #dcfce7 !important;
+      border-color: #15803d !important;
+      color: #14532d !important;
+      box-shadow: 0 3px 0 #15803d !important;
+    }
+
+    .choice-btn.wrong {
+      background: #fee2e2 !important;
+      border-color: #b91c1c !important;
+      color: #7f1d1d !important;
+      box-shadow: 0 3px 0 #b91c1c !important;
+    }
+
+    /* อนิเมชัน */
+    @keyframes float-idle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes shake-hit {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 2px); }
+      40% { transform: translate(8px, -2px); }
+      60% { transform: translate(-5px, -2px); }
+      80% { transform: translate(5px, 2px); }
+    }
+
+    @keyframes flash-hit {
+      0%, 100% { filter: brightness(1); opacity: 1; }
+      25%, 75% { filter: brightness(3); opacity: 0.3; }
+      50% { filter: brightness(1); opacity: 1; }
+    }
+
+    @keyframes wobble-ball {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-24deg); }
+      75% { transform: rotate(24deg); }
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .anim-float { animation: float-idle 2.3s ease-in-out infinite; }
+    .anim-shake { animation: shake-hit 0.36s ease-in-out; }
+    .anim-flash { animation: flash-hit 0.42s linear; }
+    .anim-wobble { animation: wobble-ball 0.5s ease-in-out 3; }
+    .anim-pop { animation: pop-in 0.28s ease-out forwards; }
+
+    /* รางจับมอนสเตอร์ */
+    .catch-track {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      background: repeating-linear-gradient(
+        90deg,
+        #e2e8f0 0px,
+        #e2e8f0 10px,
+        #f8fafc 10px,
+        #f8fafc 20px
+      );
+      border: 3px solid #1e293b;
+      border-radius: 9999px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .catch-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(250, 204, 21, 0.55);
+      border-left: 3px dashed #b45309;
+      border-right: 3px dashed #b45309;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .catch-reticle {
+      position: absolute;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <div class="game-shell">
+
+    <!-- แถบเมนูบนสุด (กะทัดรัด กดง่ายบนมือถือ) -->
+    <header class="w-full bg-slate-900 text-white px-2.5 py-2 flex items-center justify-between gap-1.5 shrink-0 z-20">
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="goHome()" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1">
+          🏠 <span class="hidden xs:inline">หน้าแรก</span>
+        </button>
+        <button type="button" onclick="openBag()" class="bg-cyan-700 hover:bg-cyan-600 active:scale-95 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1">
+          🎒 กระเป๋า <span class="bg-cyan-950 text-cyan-300 px-1.5 rounded-full text-[11px]" id="top-bag-count">0</span>/10
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-sound" onclick="toggleSound()" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
+          🔊
+        </button>
+        <button type="button" id="btn-end-top" onclick="confirmEndGame()" class="bg-rose-600 hover:bg-rose-500 active:scale-95 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold transition">
+          ⏹ จบเกม
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================== -->
+    <!-- 1. หน้าแรก (เรียบง่าย: ชื่อเกม + ชื่อเล่น/ชั้น + ปุ่มเริ่มเล่น) -->
+    <!-- =========================================================== -->
+    <section id="screen-start" class="flex-1 flex flex-col justify-between p-4 sm:p-5 bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 overflow-y-auto no-scrollbar">
+      <div class="text-center mt-2">
+        <span class="inline-block bg-slate-900 text-amber-300 font-pixel text-[11px] px-3 py-1 rounded-full shadow">
+          SCIENCE M.3 • FULL COLOR
+        </span>
+        <h1 class="font-pixel text-3xl sm:text-4xl font-bold text-slate-900 mt-2 tracking-wide drop-shadow-[2px_2px_0_#facc15]">
+          VOLT CATCHER
+        </h1>
+        <p class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5">
+          โวลต์แคตเชอร์ • จับมอนสเตอร์ไฟฟ้า ม.3
+        </p>
+      </div>
+
+      <!-- ภาพเทรนเนอร์กับมอนสเตอร์สีสดใส -->
+      <div class="relative w-full h-[170px] my-3 flex items-center justify-around rounded-2xl border-[3px] border-slate-800 bg-gradient-to-b from-sky-400/70 via-sky-100/80 to-emerald-300/90 shadow-inner overflow-hidden px-3">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="flex flex-col items-center z-10">
+          <div id="start-trainer-sprite" class="pixelated"></div>
+          <span class="text-xs font-bold bg-white/90 px-2 py-0.5 rounded-full border-2 border-slate-800 mt-1">เทรนเนอร์ ม.3</span>
+        </div>
+        <div class="font-pixel text-2xl font-bold text-amber-500 drop-shadow-[2px_2px_0_#0f172a] animate-pulse z-10">VS</div>
+        <div class="flex flex-col items-center z-10">
+          <div id="start-monster-sprite" class="pixelated anim-float"></div>
+          <span id="start-monster-name" class="text-xs font-bold bg-amber-300 px-2 py-0.5 rounded-full border-2 border-slate-800 mt-1">คอยล์ดรากอน</span>
+        </div>
+      </div>
+
+      <!-- ช่องกรอกชื่อเล่น-ชั้น/เลขที่ (ไม่บังคับกรอก) -->
+      <div class="gba-card p-3.5 mb-3">
+        <label for="player-name-input" class="block text-sm font-bold text-slate-800 mb-1.5">
+          ชื่อเล่น / ชั้น / เลขที่ <span class="text-xs font-normal text-slate-500">(ไม่บังคับกรอก)</span>
+        </label>
+        <input
+          type="text"
+          id="player-name-input"
+          placeholder="เช่น น้องเอ ม.3/1 เลขที่ 5"
+          maxlength="40"
+          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-800 bg-white text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+        />
+        <p class="text-[11px] text-slate-600 mt-1.5">
+          💡 ระบบจะสุ่มคำถามไฟฟ้า ม.3 ทั้งหมด <strong>36 ข้อ (ครบ 6 เรื่อง)</strong> มาถามต่อเนื่องอัตโนมัติ
+        </p>
+      </div>
+
+      <!-- ปุ่มใหญ่เริ่มเล่น -->
+      <div class="flex flex-col gap-2.5 mt-auto pb-2">
+        <button type="button" onclick="startNewGame()" class="w-full bg-amber-400 hover:bg-amber-300 active:translate-y-1 text-slate-900 font-bold text-xl py-4 rounded-2xl border-[3px] border-slate-900 shadow-[0_5px_0_#0f172a] transition flex items-center justify-center gap-2">
+          ▶ เริ่มเล่น (START)
+        </button>
+        <button type="button" onclick="openBag()" class="w-full bg-white hover:bg-slate-50 active:translate-y-0.5 text-slate-800 font-bold text-base py-2.5 rounded-xl border-2 border-slate-800 shadow-[0_3px_0_#0f172a] transition">
+          🎒 ดูกระเป๋าตราสัญลักษณ์สะสม (<span id="start-bag-count">0</span>/10)
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- 2. หน้าจอต่อสู้ & จับมอนสเตอร์ (BATTLE & CATCH)             -->
+    <!-- =========================================================== -->
+    <section id="screen-battle" class="hidden flex-1 flex-col overflow-hidden">
+
+      <!-- ฉากต่อสู้สไตล์ GBA สีสดใส -->
+      <div id="arena-container" class="arena-bg w-full px-3 pt-2.5 pb-3 flex flex-col justify-between min-h-[255px] sm:min-h-[275px] shrink-0">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+
+        <!-- แถวบน: HUD มอนสเตอร์ (ซ้าย) + สไปรต์มอนสเตอร์ (ขวา) -->
+        <div class="relative z-10 flex items-start justify-between gap-2">
+          <div class="gba-card px-3 py-2 w-[56%] max-w-[260px]">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span id="enemy-name" class="font-bold text-base text-slate-900 leading-none">โวลต์จิ๋ว</span>
+              <span id="enemy-size-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-slate-800 bg-amber-200 text-slate-900">
+                ตัวเล็ก • จับยาก
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mt-1.5 mb-1">
+              <span class="font-pixel">HP</span>
+              <span id="enemy-hp-text" class="font-pixel">2/2</span>
+            </div>
+            <div id="enemy-hp-icons" class="flex items-center gap-1 flex-wrap"></div>
+          </div>
+
+          <!-- มอนสเตอร์ + แท่นหญ้า -->
+          <div class="relative w-[42%] flex flex-col items-center justify-end min-h-[120px]">
+            <div id="fx-lightning" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+              <svg viewBox="0 0 80 100" class="w-24 h-28 drop-shadow-[0_0_12px_#facc15]">
+                <polygon points="48,2 14,52 38,52 24,98 66,42 40,42" fill="#facc15" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="enemy-sprite-box" class="relative z-10 anim-float">
+              <div id="enemy-sprite" class="pixelated"></div>
+            </div>
+            <div class="grass-platform-enemy"></div>
+          </div>
+        </div>
+
+        <!-- แถวล่าง: เทรนเนอร์ผู้เล่น (ซ้าย) + สถานะผู้เล่น (ขวา) -->
+        <div class="relative z-10 flex items-end justify-between gap-2 mt-3">
+          <div id="player-sprite-box" class="relative w-[36%] flex flex-col items-center justify-end min-h-[96px]">
+            <div id="player-sprite" class="relative z-10 pixelated"></div>
+            <div class="grass-platform-player"></div>
+          </div>
+
+          <div class="gba-card px-3 py-1.5 w-[60%] max-w-[270px] mb-1">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-900">
+              <span>จับแล้ว <span id="player-caught-count" class="font-pixel text-emerald-700">0</span> ตัว</span>
+              <span>คะแนน <span id="player-score" class="font-pixel text-sky-700">0</span></span>
+            </div>
+            <div id="player-badge-dots" class="flex items-center justify-end gap-1 mt-1"></div>
+          </div>
+        </div>
+
+        <!-- โอเวอร์เลย์โหมดจับมอนสเตอร์ (แสดงเมื่อ HP หมด) -->
+        <div id="catch-overlay" class="hidden absolute inset-0 bg-gradient-to-b from-amber-100/95 via-white/95 to-sky-100/95 z-20 flex flex-col items-center justify-between p-3">
+          <div class="w-full flex items-center justify-between gap-2 border-b-2 border-slate-800 pb-1.5">
+            <span id="catch-title" class="font-bold text-sm sm:text-base text-slate-900">⚡ โอกาสจับมาถึงแล้ว!</span>
+            <span id="catch-difficulty-tag" class="text-[11px] font-bold bg-slate-900 text-amber-300 px-2 py-0.5 rounded-full">ตัวเล็ก</span>
+          </div>
+
+          <!-- มอนสเตอร์มึนงง + บอลจับ -->
+          <div class="relative flex flex-col items-center justify-center flex-1 w-full">
+            <div id="catch-stars" class="text-amber-500 font-bold text-base tracking-widest animate-pulse">✦ ★ ✦</div>
+            <div id="catch-monster-sprite" class="pixelated transition-all duration-300"></div>
+            <div id="catch-ball-anim" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+              <svg viewBox="0 0 64 64" class="w-20 h-20 drop-shadow-lg">
+                <circle cx="32" cy="32" r="28" fill="#ffffff" stroke="#0f172a" stroke-width="4"/>
+                <path d="M4 32 A28 28 0 0 1 60 32 Z" fill="#ef4444" stroke="#0f172a" stroke-width="4"/>
+                <rect x="4" y="29" width="56" height="6" fill="#0f172a"/>
+                <circle cx="32" cy="32" r="9" fill="#ffffff" stroke="#0f172a" stroke-width="4"/>
+                <circle cx="32" cy="32" r="4" fill="#38bdf8"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- รางวงกลมส่ายไปมา -->
+          <div class="w-full">
+            <div class="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span>แตะหยุดเมื่อเป้าอยู่ตรงแถบเหลือง!</span>
+              <span id="catch-speed-label">ความเร็ว: ปกติ</span>
+            </div>
+            <div id="catch-track" class="catch-track cursor-pointer" onclick="attemptCatch()">
+              <div id="catch-zone" class="catch-zone">
+                <span class="text-[10px] font-bold text-amber-900 select-none">เป้าจับ</span>
+              </div>
+              <div id="catch-reticle" class="catch-reticle">
+                <svg viewBox="0 0 48 48" class="w-full h-full">
+                  <circle cx="24" cy="24" r="20" fill="rgba(239,68,68,0.25)" stroke="#0f172a" stroke-width="3"/>
+                  <path d="M4 24 A20 20 0 0 1 44 24" fill="rgba(239,68,68,0.5)"/>
+                  <line x1="24" y1="2" x2="24" y2="46" stroke="#ef4444" stroke-width="2.5"/>
+                  <line x1="2" y1="24" x2="46" y2="24" stroke="#0f172a" stroke-width="2.5"/>
+                  <circle cx="24" cy="24" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- พื้นที่กล่องคำถาม / ปุ่มจับด้านล่าง -->
+      <div class="flex-1 bg-slate-100 p-2.5 sm:p-3 overflow-y-auto no-scrollbar flex flex-col">
+
+        <!-- โหมดคำถาม -->
+        <div id="panel-quiz" class="gba-dialog p-3 flex flex-col gap-2.5 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span id="quiz-topic" class="text-[11px] font-bold bg-slate-900 text-amber-300 px-2.5 py-0.5 rounded-full">
+              [สัญลักษณ์อุปกรณ์]
+            </span>
+            <span id="quiz-progress" class="text-[11px] font-bold text-slate-500">
+              ข้อที่ 1
+            </span>
+          </div>
+
+          <!-- ภาพสัญลักษณ์วงจรไฟฟ้าประกอบคำถาม (แสดงเมื่อข้อนั้นมีภาพ) -->
+          <div id="quiz-diagram-box" class="hidden w-full bg-slate-50 border-2 border-dashed border-slate-400 rounded-xl p-2 flex items-center justify-center"></div>
+
+          <p id="quiz-question" class="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+            กำลังโหลดคำถาม...
+          </p>
+
+          <!-- ปุ่มตัวเลือก 4 ข้อ -->
+          <div id="quiz-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-0.5"></div>
+
+          <!-- กล่องแสดงผลตอบถูก/ผิด -->
+          <div id="quiz-feedback" class="hidden rounded-xl border-2 p-2.5 text-xs sm:text-sm font-semibold mt-auto">
+            <div id="quiz-feedback-title" class="font-bold"></div>
+            <div id="quiz-feedback-desc" class="mt-0.5 font-normal"></div>
+            <div class="mt-2 flex justify-end">
+              <button type="button" id="btn-next-q" onclick="proceedAfterFeedback()" class="bg-slate-900 text-amber-300 font-bold px-4 py-1.5 rounded-lg text-xs shadow active:scale-95 transition">
+                ข้อต่อไป ▶
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- โหมดปุ่มกดหยุดวงกลมจับ -->
+        <div id="panel-catch-controls" class="hidden flex-col gap-3 flex-1 justify-center">
+          <button type="button" id="btn-stop-catch" onclick="attemptCatch()" class="w-full bg-rose-600 hover:bg-rose-500 active:translate-y-1 text-white font-bold text-xl py-4 rounded-2xl border-[3px] border-slate-900 shadow-[0_5px_0_#0f172a] transition">
+            🎯 หยุด! โยนบอลจับ!
+          </button>
+
+          <div id="catch-result-box" class="hidden gba-dialog p-3.5 flex flex-col items-center text-center gap-2.5">
+            <div id="catch-result-icon" class="w-16 h-16 flex items-center justify-center"></div>
+            <div>
+              <div id="catch-result-title" class="font-bold text-lg text-slate-900"></div>
+              <div id="catch-result-desc" class="text-xs sm:text-sm text-slate-600 mt-0.5"></div>
+            </div>
+            <button type="button" onclick="spawnNextMonster()" class="w-full bg-emerald-500 hover:bg-emerald-400 active:translate-y-0.5 text-slate-900 font-bold text-base py-3 rounded-xl border-2 border-slate-900 shadow-[0_3px_0_#0f172a] transition">
+              สุ่มมอนสเตอร์ตัวต่อไป ▶
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- 3. หน้าสรุปคะแนน & ปุ่มคัดลอกส่งครูในแชต LINE               -->
+    <!-- =========================================================== -->
+    <section id="screen-summary" class="hidden flex-1 flex-col p-4 bg-gradient-to-b from-amber-100 via-white to-sky-100 overflow-y-auto no-scrollbar gap-3">
+      <div class="text-center">
+        <span class="inline-block bg-slate-900 text-amber-300 font-pixel text-[11px] px-3 py-0.5 rounded-full">
+          MISSION SUMMARY
+        </span>
+        <h2 class="text-2xl font-bold text-slate-900 mt-1">สรุปผลการเล่น</h2>
+        <p id="summary-player-label" class="text-sm font-bold text-sky-700 mt-0.5"></p>
+        <p id="summary-rank" class="text-sm font-bold text-amber-700 mt-0.5"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="gba-card p-2.5 text-center">
+          <div class="text-[11px] font-bold text-slate-500">คะแนนรวม</div>
+          <div class="text-2xl font-pixel font-bold text-sky-700" id="sum-score">0</div>
+        </div>
+        <div class="gba-card p-2.5 text-center">
+          <div class="text-[11px] font-bold text-slate-500">จับได้รอบนี้</div>
+          <div class="text-2xl font-pixel font-bold text-emerald-700"><span id="sum-caught">0</span> ตัว</div>
+        </div>
+        <div class="gba-card p-2.5 text-center">
+          <div class="text-[11px] font-bold text-slate-500">ตอบถูก / ทั้งหมด</div>
+          <div class="text-xl font-pixel font-bold text-slate-900"><span id="sum-correct">0</span>/<span id="sum-total">0</span></div>
+        </div>
+        <div class="gba-card p-2.5 text-center">
+          <div class="text-[11px] font-bold text-slate-500">ความแม่นยำ</div>
+          <div class="text-xl font-pixel font-bold text-amber-600" id="sum-accuracy">0%</div>
+        </div>
+      </div>
+
+      <div class="gba-card p-3">
+        <div class="flex items-center justify-between text-xs font-bold border-b border-slate-300 pb-1 mb-2">
+          <span>มอนสเตอร์ที่จับได้ในรอบนี้</span>
+          <span class="text-sky-700">ตราในกระเป๋า <span id="sum-unique">0</span>/10</span>
+        </div>
+        <div id="sum-monsters-list" class="flex flex-wrap gap-2 justify-center min-h-[54px] items-center"></div>
+      </div>
+
+      <!-- ปุ่มคัดลอกส่งครูใน LINE -->
+      <button type="button" id="btn-copy-line" onclick="copySummaryToClipboard()" class="w-full bg-[#06c755] hover:bg-[#05b34c] active:translate-y-0.5 text-white font-bold text-base py-3 rounded-xl border-2 border-slate-900 shadow-[0_3px_0_#0f172a] transition">
+        📋 คัดลอกสรุปคะแนนส่งครูใน LINE
+      </button>
+
+      <div class="flex gap-2.5 mt-auto pb-2">
+        <button type="button" onclick="startNewGame()" class="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-base py-3 rounded-xl border-2 border-slate-900 shadow-[0_3px_0_#0f172a]">
+          🔄 เล่นใหม่อีกครั้ง
+        </button>
+        <button type="button" onclick="goHome()" class="flex-1 bg-white hover:bg-slate-50 text-slate-900 font-bold text-base py-3 rounded-xl border-2 border-slate-900 shadow-[0_3px_0_#0f172a]">
+          🏠 กลับหน้าแรก
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================== -->
+    <!-- 4. โมดัลกระเป๋าสะสมตราสัญลักษณ์ (Badge Bag)                 -->
+    <!-- =========================================================== -->
+    <div id="modal-bag" class="hidden fixed inset-0 bg-black/70 z-40 flex items-center justify-center p-3">
+      <div class="gba-dialog w-full max-w-[480px] max-h-[88vh] p-3.5 flex flex-col gap-2.5 anim-pop">
+        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2">
+          <div>
+            <h3 class="font-bold text-lg text-slate-900 leading-none">🎒 กระเป๋าตราสัญลักษณ์ไฟฟ้า</h3>
+            <p class="text-xs font-bold text-slate-500 mt-0.5">สะสมครบแล้ว <span id="bag-progress-text" class="text-sky-700">0 / 10</span> แบบ</p>
+          </div>
+          <button type="button" onclick="closeBag()" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-3 py-1 rounded-lg text-xs border border-slate-800">
+            ✕ ปิด
+          </button>
+        </div>
+
+        <div id="bag-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 overflow-y-auto no-scrollbar py-1"></div>
+
+        <div class="flex items-center justify-between border-t border-slate-300 pt-2 text-xs">
+          <button type="button" id="btn-reset-bag" onclick="requestResetBag()" class="text-rose-600 hover:underline font-bold">
+            ล้างข้อมูลสะสม
+          </button>
+          <div id="confirm-reset-area" class="hidden items-center gap-1.5">
+            <span class="font-bold text-rose-700">ยืนยันล้าง?</span>
+            <button type="button" onclick="confirmResetBag()" class="bg-rose-600 text-white px-2.5 py-0.5 rounded font-bold">ใช่</button>
+            <button type="button" onclick="cancelResetBag()" class="bg-slate-300 text-slate-900 px-2.5 py-0.5 rounded font-bold">ยกเลิก</button>
+          </div>
+          <button type="button" onclick="closeBag()" class="bg-slate-900 text-amber-300 px-3.5 py-1.5 rounded-lg font-bold">
+            กลับไปเล่นต่อ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- โมดัลยืนยันจบเกม (ไม่ใช้ confirm()) -->
+    <div id="modal-end-confirm" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+      <div class="gba-dialog w-full max-w-[330px] p-4 text-center anim-pop">
+        <h3 class="font-bold text-lg text-slate-900">ต้องการจบเกมหรือไม่?</h3>
+        <p class="text-xs text-slate-600 mt-1">ระบบจะพาไปหน้าสรุปคะแนน (ตราที่จับได้จะยังอยู่ในกระเป๋า)</p>
+        <div class="flex gap-2 mt-4">
+          <button type="button" onclick="executeEndGame()" class="flex-1 bg-rose-600 text-white py-2.5 rounded-xl border-2 border-slate-900 font-bold">จบเกมและสรุปผล</button>
+          <button type="button" onclick="closeEndConfirm()" class="flex-1 bg-slate-200 text-slate-900 py-2.5 rounded-xl border-2 border-slate-900 font-bold">เล่นต่อ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- แจ้งเตือนสั้น (Toast แทน alert()) -->
+    <div id="toast-msg" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-amber-300 text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-amber-400 shadow-xl z-[60]"></div>
+
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. ระบบเสียง 8-bit Web Audio API (เปิด/ปิดได้)
+       ===================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'square', vol = 0.08, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    const sfx = {
+      click: () => playTone(680, 0.05, 'square', 0.05),
+      correct: () => {
+        playTone(523.25, 0.08, 'square', 0.07, 0);
+        playTone(659.25, 0.08, 'square', 0.07, 0.07);
+        playTone(783.99, 0.14, 'square', 0.08, 0.14);
+        playTone(1046.5, 0.18, 'triangle', 0.09, 0.22);
+      },
+      zap: () => {
+        playTone(920, 0.06, 'sawtooth', 0.07, 0);
+        playTone(440, 0.07, 'sawtooth', 0.07, 0.05);
+        playTone(1180, 0.09, 'square', 0.06, 0.10);
+        playTone(220, 0.15, 'sawtooth', 0.06, 0.16);
+      },
+      wrong: () => {
+        playTone(210, 0.14, 'sawtooth', 0.07, 0);
+        playTone(165, 0.22, 'sawtooth', 0.07, 0.12);
+      },
+      catchSuccess: () => {
+        playTone(523.25, 0.09, 'square', 0.08, 0);
+        playTone(659.25, 0.09, 'square', 0.08, 0.09);
+        playTone(783.99, 0.09, 'square', 0.08, 0.18);
+        playTone(1046.5, 0.28, 'square', 0.09, 0.28);
+        playTone(1318.5, 0.35, 'triangle', 0.08, 0.42);
+      },
+      catchFail: () => {
+        playTone(420, 0.09, 'sawtooth', 0.07, 0);
+        playTone(300, 0.12, 'sawtooth', 0.07, 0.09);
+        playTone(180, 0.22, 'triangle', 0.08, 0.18);
+      }
+    };
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfx.click();
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    /* =====================================================================
+       2. มอนสเตอร์ไฟฟ้า 10 สายพันธุ์ (Pixel-Art SVG สีสันสดใส)
+       ===================================================================== */
+    const MONSTERS = [
+      // ตัวเล็ก (HP 2, จับยาก)
+      {
+        id: 'volt_jiw', name: 'โวลต์จิ๋ว', size: 'small', sizeLabel: 'ตัวเล็ก • จับยาก',
+        hp: 2, topic: 'ชิ้นส่วน LED', catchWidth: 18, catchSpeed: 1.52,
+        badgeBg: '#fef08a', score: 150,
+        art: [
+          '....YYYY....',
+          '...YWWWWY...',
+          '..YYWYYWYY..',
+          '..YYYYYYYY..',
+          '..YKBYYBKY..',
+          '..YYYYYYYY..',
+          '...BBBBBB...',
+          '...BBBBBB...',
+          '....K..K....',
+          '....K..K....',
+          '....K..K....',
+          '.......K....'
+        ],
+        palette: { Y: '#facc15', W: '#ffffff', B: '#0ea5e9', K: '#0f172a' }
+      },
+      {
+        id: 'sparky', name: 'สปาร์กี้', size: 'small', sizeLabel: 'ตัวเล็ก • จับยาก',
+        hp: 2, topic: 'กระแสไฟฟ้า (I)', catchWidth: 18, catchSpeed: 1.58,
+        badgeBg: '#cffafe', score: 150,
+        art: [
+          '......YY....',
+          '.....YY.....',
+          '....YYY.....',
+          '...CCCCCC...',
+          '..CCWWWWCC..',
+          '.CCCKCCKCCC.',
+          '.CCCCCCCCCC.',
+          '.CCCKWWKCCC.',
+          '..CCCCCCCC..',
+          '...C.CC.C...',
+          '..C......C..',
+          '............'
+        ],
+        palette: { C: '#06b6d4', Y: '#facc15', W: '#ffffff', K: '#0f172a' }
+      },
+      {
+        id: 'ohmy', name: 'โอห์มมี่', size: 'small', sizeLabel: 'ตัวเล็ก • จับยาก',
+        hp: 2, topic: 'ความต้านทาน (R)', catchWidth: 19, catchSpeed: 1.48,
+        badgeBg: '#ffedd5', score: 150,
+        art: [
+          '..K......K..',
+          '...K.OO.K...',
+          '..OOOOOOOO..',
+          '.OOBOROGGOO.',
+          '.OOKOOOOOOK.',
+          'OOOBOROGGOOO',
+          'OOOBOROGGOOO',
+          '.OOOOOOOOOO.',
+          '..O.OOOO.O..',
+          '..K..OO..K..',
+          '.K........K.',
+          '............'
+        ],
+        palette: { O: '#f97316', B: '#2563eb', R: '#dc2626', G: '#16a34a', K: '#0f172a' }
+      },
+      // ตัวกลาง (HP 3, จับปานกลาง)
+      {
+        id: 'amper', name: 'แอมป์เปอร์', size: 'medium', sizeLabel: 'ตัวกลาง',
+        hp: 3, topic: 'แอมมิเตอร์ (A)', catchWidth: 27, catchSpeed: 1.08,
+        badgeBg: '#d1fae5', score: 200,
+        art: [
+          '....GGGGGG....',
+          '..GGWWWWWWGG..',
+          '.GGWWRWWWWWGG.',
+          '.GGWWWWWWWWGG.',
+          '.GGWWKWWKWWGG.',
+          '..GGWWWWWWGG..',
+          'KKGGGGGGGGGGKK',
+          'KGGMMMMMMMMGGK',
+          'GGMMMMMMMMMMGG',
+          '.GGGGGGGGGGGG.',
+          '..KK......KK..',
+          '..KK......KK..'
+        ],
+        palette: { G: '#10b981', M: '#047857', W: '#f8fafc', R: '#ef4444', K: '#0f172a' }
+      },
+      {
+        id: 'capa', name: 'คาป้า', size: 'medium', sizeLabel: 'ตัวกลาง',
+        hp: 3, topic: 'ตัวเก็บประจุ', catchWidth: 27, catchSpeed: 1.04,
+        badgeBg: '#ede9fe', score: 200,
+        art: [
+          '..PPPP..BBBB..',
+          '.PWWWWPPWWWWB.',
+          '.PPPPPPPPPPPP.',
+          '.PPPKPPPPKPPP.',
+          '.PPPPPPPPPPPP.',
+          '.PBBBBPPPPBBP.',
+          '.PBBBBPPPPBBP.',
+          '.PPPPPPPPPPPP.',
+          '..PP.PPPP.PP..',
+          '..K..PPPP..K..',
+          '..K........K..',
+          '..............'
+        ],
+        palette: { P: '#8b5cf6', B: '#38bdf8', W: '#ffffff', K: '#0f172a' }
+      },
+      {
+        id: 'fuza', name: 'ฟิวส์ซ่า', size: 'medium', sizeLabel: 'ตัวกลาง',
+        hp: 3, topic: 'ฟิวส์ตัดไฟ', catchWidth: 28, catchSpeed: 1.1,
+        badgeBg: '#fee2e2', score: 200,
+        art: [
+          '...SSSSSSSS...',
+          '..SSWWWWWWSS..',
+          '..SSSSSSSSSS..',
+          '..SGGGRRGGGS..',
+          '..SGGRYYRGGS..',
+          '..SGRYYYYRGS..',
+          '..SGGRYYRGGS..',
+          '..SGGRRRRGGS..',
+          '..SSSSSSSSSS..',
+          '..SSKSSSSKSS..',
+          '...SSSSSSSS...',
+          '..............'
+        ],
+        palette: { S: '#94a3b8', W: '#ffffff', G: '#e2e8f0', R: '#ef4444', Y: '#facc15', K: '#0f172a' }
+      },
+      {
+        id: 'luxeye', name: 'ลักซ์อาย', size: 'medium', sizeLabel: 'ตัวกลาง',
+        hp: 3, topic: 'เซนเซอร์ LDR', catchWidth: 27, catchSpeed: 1.05,
+        badgeBg: '#fef3c7', score: 200,
+        art: [
+          '.BB........BB.',
+          'BYYBBBBBBBBYYB',
+          'BYYBWWBBWWBYYB',
+          'BBBWKKBBKKWBBB',
+          'BBBWWWWWWWWBBB',
+          '..BBYYWWYYBB..',
+          '..BBBBYYBBBB..',
+          '.BBBBBBBBBBBB.',
+          '.BYBBYYYYBBYB.',
+          '..BBBBBBBBBB..',
+          '...YY....YY...',
+          '..............'
+        ],
+        palette: { B: '#b45309', Y: '#f59e0b', W: '#ffffff', K: '#0f172a' }
+      },
+      // ตัวใหญ่ (HP 4-5, เลือดเยอะ แต่จับง่าย)
+      {
+        id: 'battoking', name: 'แบตโต้คิง', size: 'large', sizeLabel: 'ตัวใหญ่ • เลือดเยอะ',
+        hp: 4, topic: 'เซลล์ไฟฟ้า-แบตเตอรี่', catchWidth: 38, catchSpeed: 0.72,
+        badgeBg: '#dcfce7', score: 260,
+        art: [
+          '.....YYYY.....',
+          '...GGGGGGGG...',
+          '..GYYYYYYYYG..',
+          '.GGWWWWWWWWGG.',
+          '.GGWKKWWKKWGG.',
+          'KKGWWWWWWWWGKK',
+          'KGGGGYYYYGGMGK',
+          'KGGGMYYYYMMGGK',
+          'KGGGGYYYYGGGGK',
+          '.GGMMMMMMMMGG.',
+          '.GGGGGGGGGGGG.',
+          '..GG......GG..',
+          '..KK......KK..'
+        ],
+        palette: { G: '#22c55e', M: '#15803d', Y: '#facc15', W: '#f8fafc', K: '#0f172a' }
+      },
+      {
+        id: 'coildragon', name: 'คอยล์ดรากอน', size: 'large', sizeLabel: 'ตัวใหญ่ • เลือดเยอะ',
+        hp: 5, topic: 'พลังงานและค่าไฟ', catchWidth: 40, catchSpeed: 0.68,
+        badgeBg: '#dbeafe', score: 320,
+        art: [
+          'Y....BBBB....Y',
+          'YY..BBBBBB..YY',
+          '.YBBBBBBBBBBY.',
+          '.BBWWBBBBWWBB.',
+          'BBBWKBBBBKWBBB',
+          'BBBBBBBBBBBBBB',
+          '.BYYYYYYYYYYB.',
+          '..BBYBBBBYBB..',
+          '.BBBYBBBBYBBB.',
+          'BB.BBBBBBBB.BB',
+          '...BB.BB.BB...',
+          '..YY..BB..YY..',
+          '..............'
+        ],
+        palette: { B: '#2563eb', Y: '#facc15', W: '#ffffff', K: '#0f172a' }
+      },
+      {
+        id: 'megabreaker', name: 'เมกะเบรกเกอร์', size: 'large', sizeLabel: 'ตัวใหญ่ • เลือดเยอะ',
+        hp: 5, topic: 'เบรกเกอร์ตัดไฟ', catchWidth: 40, catchSpeed: 0.65,
+        badgeBg: '#fee2e2', score: 320,
+        art: [
+          '..RRRRRRRRRR..',
+          '.RDDDDDDDDDDR.',
+          '.RDWWDDDDWWDR.',
+          '.RDWKDDDDKWDR.',
+          '.RDDDDDDDDDDR.',
+          'KDDDDYYYYDDDDK',
+          'KDDDDRRRRDDDDK',
+          'KDDDDRRRRDDDDK',
+          'KDDDDYYYYDDDDK',
+          '.RDDDDDDDDDDR.',
+          '..RDDD..DDDR..',
+          '..RKKD..DKKR..',
+          '..............'
+        ],
+        palette: { R: '#dc2626', D: '#334155', Y: '#facc15', W: '#f8fafc', K: '#0f172a' }
+      }
+    ];
+
+    // เทรนเนอร์ผู้เล่น (ด้านหลัง สีสดใส)
+    const TRAINER_BACK_ART = [
+      '....RRRRRR......',
+      '...RRRRRRRR.....',
+      '..RRWWWWWWWR....',
+      '..RRRRRRRRRR....',
+      '.KKKKKKKKKKKK...',
+      '..KKSSSSSSKK....',
+      '..KBBKYYKBBK....',
+      '.KBBKKKKKKBBK...',
+      'KBBKYYWWYYKBBK..',
+      'KBBKYYYYYYKBBK..',
+      'KBBKYYYYYYKBBK..',
+      '.KKKBBBBBBKKK...',
+      '...KBBKKBBK.....',
+      '...KBBKKBBK.....'
+    ];
+    const TRAINER_COLOR_PALETTE = {
+      K: '#0f172a',
+      R: '#ef4444',
+      W: '#ffffff',
+      S: '#fed7aa',
+      B: '#2563eb',
+      Y: '#facc15'
+    };
+
+    function renderPixelSVG(grid, palette, sizePx = 96) {
+      const h = grid.length;
+      const w = grid[0].length;
+      let rects = '';
+      for (let y = 0; y < h; y++) {
+        const row = grid[y];
+        for (let x = 0; x < w; x++) {
+          const ch = row[x];
+          if (ch === '.' || !ch) continue;
+          const fill = palette[ch] || '#0f172a';
+          rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}" />`;
+        }
+      }
+      return `<svg viewBox="0 0 ${w} ${h}" width="${sizePx}" height="${sizePx}" class="pixelated block drop-shadow-sm">${rects}</svg>`;
+    }
+
+    /* ภาพสัญลักษณ์วงจรไฟฟ้าประกอบคำถาม */
+    const DIAGRAMS = {
+      cell: `<svg viewBox="0 0 120 44" class="h-12"><line x1="10" y1="22" x2="52" y2="22" stroke="#0f172a" stroke-width="3"/><line x1="52" y1="6" x2="52" y2="38" stroke="#dc2626" stroke-width="3.5"/><line x1="66" y1="13" x2="66" y2="31" stroke="#0f172a" stroke-width="6"/><line x1="66" y1="22" x2="110" y2="22" stroke="#0f172a" stroke-width="3"/><text x="48" y="42" font-size="11" font-weight="bold" fill="#dc2626">?</text><text x="64" y="42" font-size="11" font-weight="bold" fill="#0f172a">?</text></svg>`,
+      battery: `<svg viewBox="0 0 140 44" class="h-12"><line x1="8" y1="22" x2="40" y2="22" stroke="#0f172a" stroke-width="3"/><line x1="40" y1="6" x2="40" y2="38" stroke="#dc2626" stroke-width="3"/><line x1="52" y1="13" x2="52" y2="31" stroke="#0f172a" stroke-width="5"/><line x1="52" y1="22" x2="80" y2="22" stroke="#0f172a" stroke-width="2" stroke-dasharray="3,2"/><line x1="80" y1="6" x2="80" y2="38" stroke="#dc2626" stroke-width="3"/><line x1="92" y1="13" x2="92" y2="31" stroke="#0f172a" stroke-width="5"/><line x1="92" y1="22" x2="132" y2="22" stroke="#0f172a" stroke-width="3"/></svg>`,
+      ammeter: `<svg viewBox="0 0 120 46" class="h-12"><line x1="8" y1="23" x2="40" y2="23" stroke="#0f172a" stroke-width="3"/><circle cx="60" cy="23" r="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="3"/><text x="60" y="29" text-anchor="middle" font-size="18" font-weight="bold" fill="#1d4ed8">A</text><line x1="80" y1="23" x2="112" y2="23" stroke="#0f172a" stroke-width="3"/></svg>`,
+      voltmeter: `<svg viewBox="0 0 120 46" class="h-12"><line x1="8" y1="23" x2="40" y2="23" stroke="#0f172a" stroke-width="3"/><circle cx="60" cy="23" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="3"/><text x="60" y="29" text-anchor="middle" font-size="18" font-weight="bold" fill="#b45309">V</text><line x1="80" y1="23" x2="112" y2="23" stroke="#0f172a" stroke-width="3"/></svg>`,
+      switchClosed: `<svg viewBox="0 0 120 44" class="h-12"><line x1="10" y1="26" x2="40" y2="26" stroke="#0f172a" stroke-width="3"/><circle cx="40" cy="26" r="4.5" fill="#16a34a" stroke="#0f172a" stroke-width="2"/><line x1="40" y1="26" x2="80" y2="26" stroke="#16a34a" stroke-width="4"/><circle cx="80" cy="26" r="4.5" fill="#16a34a" stroke="#0f172a" stroke-width="2"/><line x1="80" y1="26" x2="110" y2="26" stroke="#0f172a" stroke-width="3"/></svg>`,
+      resistor: `<svg viewBox="0 0 130 44" class="h-12"><line x1="8" y1="22" x2="28" y2="22" stroke="#0f172a" stroke-width="3"/><polyline points="28,22 36,10 48,34 60,10 72,34 84,10 96,34 102,22" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linejoin="round"/><line x1="102" y1="22" x2="122" y2="22" stroke="#0f172a" stroke-width="3"/></svg>`,
+      diode: `<svg viewBox="0 0 120 44" class="h-12"><line x1="10" y1="22" x2="45" y2="22" stroke="#0f172a" stroke-width="3"/><polygon points="45,8 45,36 73,22" fill="#8b5cf6" stroke="#0f172a" stroke-width="2.5"/><line x1="73" y1="8" x2="73" y2="36" stroke="#0f172a" stroke-width="4"/><line x1="73" y1="22" x2="110" y2="22" stroke="#0f172a" stroke-width="3"/></svg>`,
+      led: `<svg viewBox="0 0 120 50" class="h-12"><line x1="10" y1="30" x2="45" y2="30" stroke="#0f172a" stroke-width="3"/><polygon points="45,16 45,42 71,30" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/><line x1="71" y1="16" x2="71" y2="42" stroke="#0f172a" stroke-width="3.5"/><line x1="71" y1="30" x2="110" y2="30" stroke="#0f172a" stroke-width="3"/><line x1="56" y1="13" x2="66" y2="4" stroke="#ef4444" stroke-width="2.5"/><line x1="68" y1="16" x2="78" y2="7" stroke="#ef4444" stroke-width="2.5"/></svg>`
+    };
+
+    /* =====================================================================
+       3. คลังคำถามไฟฟ้า ม.3 ครบทั้ง 36 ข้อ (6 เรื่อง สุ่มอัตโนมัติทั้งหมด)
+       ===================================================================== */
+    const QUESTIONS = [
+      // เรื่อง 1: สัญลักษณ์อุปกรณ์ไฟฟ้า (6 ข้อ)
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'cell', q: 'ในสัญลักษณ์เซลล์ไฟฟ้า ขีดยาวแทนขั้วใด?', a: 'ขั้วบวก (+)', d: ['ขั้วลบ (-)', 'สายดิน', 'สวิตช์ปิด'], exp: 'ขีดยาว = ขั้วบวก (+) ส่วนขีดสั้นหนา = ขั้วลบ (-)' },
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'battery', q: 'การนำเซลล์ไฟฟ้าตั้งแต่ 2 ชุดขึ้นไปมาต่อกัน เรียกว่าอะไร?', a: 'แบตเตอรี่', d: ['ฟิวส์', 'ตัวต้านทาน', 'ไดโอด'], exp: 'ต่อกันมากกว่า 1 ชุดเรียกว่า แบตเตอรี่' },
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'ammeter', q: 'แอมมิเตอร์ (A) ใช้วัดปริมาณใด และต้องต่ออย่างไร?', a: 'วัดกระแสไฟฟ้า ต่อแบบอนุกรม', d: ['วัดกระแสไฟฟ้า ต่อแบบขนาน', 'วัดความต่างศักย์ ต่อแบบอนุกรม', 'วัดความต้านทาน ต่อแบบขนาน'], exp: 'แอมมิเตอร์วัดกระแสไฟฟ้า ต้องแทรกในสายเส้นเดียว (ต่ออนุกรม)' },
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'voltmeter', q: 'โวลต์มิเตอร์ (V) ต้องต่อเข้ากับวงจรไฟฟ้าอย่างไร?', a: 'ต่อแบบขนาน (คร่อมอุปกรณ์)', d: ['ต่อแบบอนุกรม', 'ต่อลงสายดินโดยตรง', 'ต่อแทนสวิตช์'], exp: 'โวลต์มิเตอร์วัดความต่างศักย์ไฟฟ้า ต้องต่อคร่อมแบบขนาน' },
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'switchClosed', q: 'ข้อใดหมายถึงหลอดไฟจะ "ติดสว่าง"?', a: 'สวิตช์ปิด (วงจรปิดครบ)', d: ['สวิตช์เปิด (ยกขึ้น)', 'สายไฟขาด', 'ฟิวส์ขาด'], exp: 'สวิตช์ปิดคือหน้าสัมผัสกดลง ทำให้วงจรครบ ไฟจึงติด' },
+      { topic: 'สัญลักษณ์อุปกรณ์', diagram: 'resistor', q: 'สัญลักษณ์เส้นหยักฟันปลานี้คืออุปกรณ์ใด?', a: 'ตัวต้านทาน (Resistor)', d: ['หลอดไฟ', 'มอเตอร์ไฟฟ้า', 'ฟิวส์'], exp: 'เส้นหยักฟันปลาคือสัญลักษณ์มาตรฐานของตัวต้านทาน' },
+
+      // เรื่อง 2: กฎของโอห์ม (6 ข้อ)
+      { topic: 'กฎของโอห์ม', q: 'หน่วยของความต่างศักย์ไฟฟ้า (V) คือข้อใด?', a: 'โวลต์ (V)', d: ['แอมแปร์ (A)', 'โอห์ม (Ω)', 'วัตต์ (W)'], exp: 'ความต่างศักย์มีหน่วยเป็นโวลต์ (V) เปรียบเหมือนแรงดันน้ำ' },
+      { topic: 'กฎของโอห์ม', q: 'หน่วยของกระแสไฟฟ้า (I) คือข้อใด?', a: 'แอมแปร์ (A)', d: ['โวลต์ (V)', 'โอห์ม (Ω)', 'ยูนิต'], exp: 'กระแสไฟฟ้ามีหน่วยเป็นแอมแปร์ (A) เปรียบเหมือนปริมาณน้ำที่ไหล' },
+      { topic: 'กฎของโอห์ม', q: 'หน่วยของความต้านทานไฟฟ้า (R) คือข้อใด?', a: 'โอห์ม (Ω)', d: ['วัตต์ (W)', 'แอมแปร์ (A)', 'โวลต์ (V)'], exp: 'ความต้านทานมีหน่วยเป็นโอห์ม (Ω) เปรียบเหมือนความฝืดในท่อ' },
+      { topic: 'กฎของโอห์ม', q: 'ถ่านไฟ 12 V ต่อกับตัวต้านทาน 4 Ω จะมีกระแสไฟฟ้าเท่าไร? (I = V ÷ R)', a: '3 A', d: ['8 A', '16 A', '48 A'], exp: 'I = 12 ÷ 4 = 3 แอมแปร์' },
+      { topic: 'กฎของโอห์ม', q: 'กระแสไฟฟ้าไหล 2 A ผ่านหลอดไฟความต้านทาน 5 Ω ความต่างศักย์เท่าไร? (V = I × R)', a: '10 V', d: ['2.5 V', '7 V', '3 V'], exp: 'V = 2 × 5 = 10 โวลต์' },
+      { topic: 'กฎของโอห์ม', q: 'ต่อไฟ 12 V วัดกระแสไฟฟ้าได้ 4 A ตัวต้านทานมีค่าเท่าไร? (R = V ÷ I)', a: '3 Ω', d: ['48 Ω', '8 Ω', '16 Ω'], exp: 'R = 12 ÷ 4 = 3 โอห์ม' },
+
+      // เรื่อง 3: วงจรอนุกรมและวงจรขนาน (6 ข้อ)
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'ในวงจรอนุกรม ปริมาณไฟฟ้าใดมีค่าเท่ากันทุกจุด?', a: 'กระแสไฟฟ้า (I)', d: ['ความต่างศักย์ไฟฟ้า (V)', 'ความต้านทาน (R)', 'กำลังไฟฟ้า (P)'], exp: 'วงจรอนุกรมมีทางเดินกระแสทางเดียว กระแสจึงไหลเท่ากันหมด' },
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'หากหลอดไฟใน "วงจรอนุกรม" ขาดไป 1 ดวง หลอดที่เหลือจะเป็นอย่างไร?', a: 'ดับทั้งหมด', d: ['สว่างปกติ', 'สว่างมากขึ้น', 'กะพริบสลับกัน'], exp: 'พอขาด 1 จุด วงจรจะเปิดและดับทั้งสาย' },
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'ระบบไฟฟ้าภายในบ้านนิยมต่อแบบใด?', a: 'วงจรขนาน', d: ['วงจรอนุกรม', 'วงจรเปิด', 'วงจรลัด'], exp: 'ต่อขนานทำให้เปิด-ปิดแยกห้องได้ และหลอดหนึ่งขาดดวงอื่นยังติด' },
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'ต่อตัวต้านทาน 2 Ω กับ 4 Ω แบบ "อนุกรม" ได้ความต้านทานรวมเท่าไร?', a: '6 Ω', d: ['2 Ω', '8 Ω', '1.3 Ω'], exp: 'วงจรอนุกรมจับบวกตรง ๆ: 2 + 4 = 6 Ω' },
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'ต่อตัวต้านทาน 6 Ω กับ 6 Ω แบบ "ขนาน" ได้ความต้านทานรวมเท่าไร?', a: '3 Ω', d: ['12 Ω', '6 Ω', '36 Ω'], exp: 'ตัวเลขเท่ากัน 2 ตัวต่อขนาน จับหาร 2 ได้เลย: 6 ÷ 2 = 3 Ω' },
+      { topic: 'วงจรอนุกรม-ขนาน', q: 'ต่อตัวต้านทาน 6 Ω กับ 3 Ω แบบ "ขนาน" ได้ความต้านทานรวมเท่าไร?', a: '2 Ω', d: ['9 Ω', '3 Ω', '4.5 Ω'], exp: 'ใช้สูตรคูณส่วนบวก: (6 × 3) ÷ (6 + 3) = 18 ÷ 9 = 2 Ω' },
+
+      // เรื่อง 4: ชิ้นส่วนอิเล็กทรอนิกส์จิ๋ว (6 ข้อ)
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', q: 'ตัวต้านทาน (Resistor) มีหน้าที่หลักอะไรในวงจร?', a: 'จำกัดและลดกระแสไฟฟ้า', d: ['เก็บประจุไฟไว้ใช้ตอนไฟดับ', 'ขยายสัญญาณเสียง', 'เปล่งแสงสีต่าง ๆ'], exp: 'ตัวต้านทานช่วยต้านและลดกระแสเพื่อไม่ให้อุปกรณ์อื่นเสียหาย' },
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', diagram: 'diode', q: 'อุปกรณ์ใดยอมให้กระแสไฟฟ้าไหลผ่านได้ "ทางเดียว"?', a: 'ไดโอด', d: ['ตัวต้านทาน', 'ฟิวส์', 'สวิตช์'], exp: 'ไดโอดเปรียบเหมือนวาล์วทางเดียว ให้กระแสไหลผ่านได้ทิศทางเดียว' },
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', diagram: 'led', q: 'หลอด LED มีขั้วต่ออย่างไรจึงจะถูกต้อง?', a: 'ขายาว = ขั้วบวก (+), ขาสั้น = ขั้วลบ (-)', d: ['ขายาว = ขั้วลบ (-), ขาสั้น = ขั้วบวก (+)', 'สลับขั้วได้ตลอดเวลา', 'ต่อขั้วไหนก็สว่างเท่ากัน'], exp: 'จำง่าย ๆ ขายาว (+) ขาสั้น (-) ถ้าต่อกลับขั้ว LED จะไม่ติด' },
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', q: 'ชิ้นส่วนใดทำหน้าที่เก็บและคายประจุไฟฟ้าชั่วคราว?', a: 'ตัวเก็บประจุ (Capacitor)', d: ['ไดโอด', 'ตัวต้านทาน', 'LDR'], exp: 'ตัวเก็บประจุเปรียบเหมือนถังพักน้ำจิ๋ว เก็บและคายประจุได้ชั่วคราว' },
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', q: 'อุปกรณ์ใดนิยมใช้ใน "ไฟถนนอัตโนมัติ" เพราะเปลี่ยนค่าตามแสง?', a: 'LDR', d: ['ฟิวส์', 'สายดิน', 'แบตเตอรี่'], exp: 'LDR ในที่มืดมีความต้านทานสูง และในที่สว่างมีความต้านทานต่ำ' },
+      { topic: 'อิเล็กทรอนิกส์จิ๋ว', q: 'ทรานซิสเตอร์ (Transistor) นิยมนำมาใช้ทำหน้าที่ใด?', a: 'สวิตช์อัตโนมัติหรือขยายสัญญาณ', d: ['ตัดไฟเมื่อลัดวงจร', 'เก็บประจุแทนถ่าน', 'วัดแรงดันไฟฟ้า'], exp: 'ทรานซิสเตอร์มี 3 ขา ใช้เป็นสวิตช์เปิด-ปิดอัตโนมัติและขยายสัญญาณได้' },
+
+      // เรื่อง 5: พลังงานไฟฟ้าและค่าไฟบ้าน (6 ข้อ)
+      { topic: 'พลังงานและค่าไฟ', q: 'หน่วยของกำลังไฟฟ้า (P) คือข้อใด?', a: 'วัตต์ (W)', d: ['โวลต์ (V)', 'โอห์ม (Ω)', 'ยูนิต (kWh)'], exp: 'กำลังไฟฟ้ามีหน่วยเป็นวัตต์ (W) คิดจาก P = V × I' },
+      { topic: 'พลังงานและค่าไฟ', q: 'เครื่องใช้ไฟฟ้ากลุ่มใดมักกินกำลังไฟฟ้าสูงที่สุด (1,000 W ขึ้นไป)?', a: 'เตารีด หม้อหุงข้าว กาต้มน้ำ', d: ['หลอดไฟ LED', 'พัดลมตั้งโต๊ะ', 'ที่ชาร์จมือถือ'], exp: 'เครื่องใช้ที่เปลี่ยนไฟฟ้าเป็นความร้อนมักกินไฟสูงมาก' },
+      { topic: 'พลังงานและค่าไฟ', q: 'หน่วยการใช้ไฟฟ้าในบิลค่าไฟบ้านเรียกว่าอะไร?', a: 'ยูนิต (kWh)', d: ['วัตต์ (W)', 'โวลต์ (V)', 'แอมแปร์ (A)'], exp: '1 ยูนิต (kWh) คือกำลังไฟฟ้า 1,000 W ที่ใช้ไปนาน 1 ชั่วโมง' },
+      { topic: 'พลังงานและค่าไฟ', q: 'เปิดทีวี 100 W วันละ 5 ชั่วโมง เป็นเวลา 30 วัน ใช้ไฟกี่หน่วย?', a: '15 หน่วย', d: ['5 หน่วย', '30 หน่วย', '150 หน่วย'], exp: 'ต่อวัน = (100÷1000)×5 = 0.5 หน่วย × 30 วัน = 15 หน่วย' },
+      { topic: 'พลังงานและค่าไฟ', q: 'สมมติค่าไฟหน่วยละ 4 บาท ถ้าใช้ไฟเดือนนี้ 15 หน่วย จะเสียค่าไฟกี่บาท?', a: '60 บาท', d: ['45 บาท', '19 บาท', '150 บาท'], exp: '15 หน่วย × 4 บาท = 60 บาท' },
+      { topic: 'พลังงานและค่าไฟ', q: 'เครื่องใช้ไฟฟ้าขนาด 1,000 W เปิดใช้งาน 2 ชั่วโมง จะใช้ไฟกี่หน่วย?', a: '2 หน่วย', d: ['0.5 หน่วย', '5 หน่วย', '200 หน่วย'], exp: '(1,000 ÷ 1,000) × 2 = 2 หน่วย' },
+
+      // เรื่อง 6: ความปลอดภัยในการใช้ไฟฟ้า (6 ข้อ)
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'ข้อใด "ห้ามทำเด็ดขาด" เมื่อฟิวส์ที่บ้านขาด?', a: 'นำลวดทองแดงมาต่อแทนฟิวส์', d: ['ปิดเบรกเกอร์ก่อนเปลี่ยน', 'เลือกฟิวส์ขนาดเหมาะสม', 'ให้ผู้ใหญ่หรือช่างช่วยตรวจ'], exp: 'ลวดทองแดงไม่หลอมตัดวงจรเมื่อไฟลัดวงจร เสี่ยงไฟไหม้บ้าน!' },
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'สายดิน (Ground Wire) ที่ต่อกับตู้เย็นหรือเครื่องซักผ้ามีไว้เพื่ออะไร?', a: 'ป้องกันไฟดูดเมื่อไฟรั่วลงตัวถังโลหะ', d: ['ช่วยให้เครื่องเย็นเร็วขึ้น', 'ลดค่าไฟบ้านลงครึ่งหนึ่ง', 'แทนที่ฟิวส์ได้'], exp: 'สายดินจะพาไฟที่รั่วไหลลงดินแทนที่จะไหลผ่านตัวคน' },
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'ข้อใดเป็นวิธีใช้ไฟฟ้าที่ปลอดภัยที่สุด?', a: 'จับที่หัวปลั๊กเมื่อถอดปลั๊กไฟ', d: ['ใช้มือเปียกกดสวิตช์', 'กระชากสายไฟแรง ๆ เพื่อถอด', 'เสียบเตารีดกับกาต้มน้ำรวมปลั๊กพ่วงเดียว'], exp: 'การจับที่หัวปลั๊กช่วยป้องกันสายฉีกขาดและลดเสี่ยงไฟดูด' },
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'อุปกรณ์ใดตัดไฟอัตโนมัติและสามารถ "สับสวิตช์เปิดใหม่" ได้หลังแก้ปัญหาแล้ว?', a: 'เบรกเกอร์ (Circuit Breaker)', d: ['ฟิวส์เส้นลวด', 'ตัวต้านทาน', 'ไดโอด'], exp: 'เบรกเกอร์ไม่ต้องเปลี่ยนใหม่เหมือนฟิวส์ แค่สับคันโยกขึ้นเมื่อแก้เหตุขัดข้องแล้ว' },
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'หากพบคนกำลังถูกไฟดูด ข้อใดควรทำเป็นอย่างแรก?', a: 'รีบสับสวิตช์/ตัดเบรกเกอร์ทันที', d: ['เอามือเปล่าไปดึงตัวออกมา', 'ใช้น้ำราดลงไป', 'ตะโกนแล้วปล่อยไว้'], exp: 'ห้ามสัมผัสตัวผู้ถูกไฟดูดด้วยมือเปล่าเด็ดขาด ให้ตัดไฟก่อนเสมอ' },
+      { topic: 'ความปลอดภัยไฟฟ้า', q: 'ปลั๊กพ่วงมีสายร้อนและมีกลิ่นไหม้ สาเหตุน่าจะเกิดจากอะไร?', a: 'เสียบเครื่องใช้กำลังสูงเกินพิกัดปลั๊ก', d: ['ใช้หลอดไฟ LED ดวงเดียว', 'อากาศในห้องเย็นเกินไป', 'สายไฟยาวไม่พอ'], exp: 'เครื่องใช้ความร้อนหลายเครื่องรวมกันทำให้กระแสเกินและสายร้อน' }
+    ];
+
+    /* =====================================================================
+       4. สถานะเกม & localStorage
+       ===================================================================== */
+    const STORAGE_KEY = 'volt_catcher_m3_badges_v1';
+    let collection = loadCollection();
+
+    let state = {
+      screen: 'start',
+      phase: 'quiz',
+      bagOpen: false,
+      playerName: '',
+      currentMonster: null,
+      lastMonsterId: null,
+      enemyHp: 2,
+      questionPool: [],
+      currentQuestion: null,
+      currentChoices: [],
+      autoNextTimer: null,
+      sessionScore: 0,
+      sessionCaught: 0,
+      sessionCaughtIds: [],
+      answeredTotal: 0,
+      answeredCorrect: 0,
+      catchRafId: null,
+      catchPos: 50,
+      catchDir: 1,
+      catchZoneStart: 35,
+      catchZoneWidth: 30,
+      catchPaused: false,
+      catchLastTime: 0
+    };
+
+    function loadCollection() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function saveCollection() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collection));
+      } catch (e) {}
+    }
+
+    function getUniqueBadgeCount() {
+      return Object.keys(collection).filter((k) => collection[k] > 0).length;
+    }
+
+    function updateBagCountersUI() {
+      const unique = getUniqueBadgeCount();
+      document.getElementById('top-bag-count').textContent = unique;
+      const startBag = document.getElementById('start-bag-count');
+      if (startBag) startBag.textContent = unique;
+      document.getElementById('bag-progress-text').textContent = `${unique} / 10`;
+
+      const dotsEl = document.getElementById('player-badge-dots');
+      if (dotsEl) {
+        let html = '';
+        for (let i = 0; i < 10; i++) {
+          const filled = i < unique;
+          html += `<span class="inline-block w-3 h-3 rounded-full border border-slate-900 relative overflow-hidden" style="background:${filled ? '#ef4444' : '#e2e8f0'}">
+            <span class="block w-full h-[50%] mt-[50%] bg-white border-t border-slate-900"></span>
+          </span>`;
+        }
+        dotsEl.innerHTML = html;
+      }
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* =====================================================================
+       5. การเปลี่ยนหน้าจอ
+       ===================================================================== */
+    function showScreen(name) {
+      state.screen = name;
+      ['start', 'battle', 'summary'].forEach((s) => {
+        const el = document.getElementById(`screen-${s}`);
+        el.classList.toggle('hidden', s !== name);
+        el.classList.toggle('flex', s === name);
+      });
+      document.getElementById('btn-end-top').classList.toggle('opacity-40', name === 'start');
+    }
+
+    function stopCatchLoop() {
+      if (state.catchRafId !== null) {
+        cancelAnimationFrame(state.catchRafId);
+        state.catchRafId = null;
+      }
+    }
+
+    function clearAutoNext() {
+      if (state.autoNextTimer) {
+        clearTimeout(state.autoNextTimer);
+        state.autoNextTimer = null;
+      }
+    }
+
+    function goHome() {
+      sfx.click();
+      stopCatchLoop();
+      clearAutoNext();
+      closeBag(true);
+      closeEndConfirm();
+      showScreen('start');
+      renderStartPreview();
+      updateBagCountersUI();
+    }
+
+    function renderStartPreview() {
+      document.getElementById('start-trainer-sprite').innerHTML = renderPixelSVG(TRAINER_BACK_ART, TRAINER_COLOR_PALETTE, 96);
+      const preview = MONSTERS[8]; // คอยล์ดรากอน
+      document.getElementById('start-monster-sprite').innerHTML = renderPixelSVG(preview.art, preview.palette, 96);
+      document.getElementById('start-monster-name').textContent = preview.name;
+    }
+
+    function startNewGame() {
+      sfx.click();
+      stopCatchLoop();
+      clearAutoNext();
+      closeBag(true);
+      closeEndConfirm();
+
+      state.playerName = document.getElementById('player-name-input').value.trim();
+      state.sessionScore = 0;
+      state.sessionCaught = 0;
+      state.sessionCaughtIds = [];
+      state.answeredTotal = 0;
+      state.answeredCorrect = 0;
+      state.questionPool = shuffleArray([...QUESTIONS]); // สุ่มครบทั้ง 36 ข้ออัตโนมัติ
+      state.lastMonsterId = null;
+
+      updateBagCountersUI();
+      showScreen('battle');
+      spawnNextMonster();
+    }
+
+    /* =====================================================================
+       6. ระบบต่อสู้ & คำถาม
+       ===================================================================== */
+    function spawnNextMonster() {
+      sfx.click();
+      stopCatchLoop();
+      clearAutoNext();
+
+      const candidates = MONSTERS.filter((m) => m.id !== state.lastMonsterId);
+      const m = candidates[Math.floor(Math.random() * candidates.length)];
+      state.currentMonster = m;
+      state.lastMonsterId = m.id;
+      state.enemyHp = m.hp;
+      state.phase = 'quiz';
+
+      // เปลี่ยนโทนสีฉากหลังตามขนาดมอนสเตอร์
+      const arena = document.getElementById('arena-container');
+      arena.classList.remove('theme-medium', 'theme-large');
+      if (m.size === 'medium') arena.classList.add('theme-medium');
+      else if (m.size === 'large') arena.classList.add('theme-large');
+
+      document.getElementById('catch-overlay').classList.add('hidden');
+      document.getElementById('panel-catch-controls').classList.add('hidden');
+      document.getElementById('panel-catch-controls').classList.remove('flex');
+      document.getElementById('panel-quiz').classList.remove('hidden');
+
+      document.getElementById('enemy-name').textContent = m.name;
+      const sizeBadge = document.getElementById('enemy-size-badge');
+      sizeBadge.textContent = m.sizeLabel;
+      sizeBadge.style.backgroundColor = m.badgeBg;
+
+      const spriteSize = m.size === 'small' ? 78 : m.size === 'medium' ? 98 : 112;
+      document.getElementById('enemy-sprite').innerHTML = renderPixelSVG(m.art, m.palette, spriteSize);
+      document.getElementById('player-sprite').innerHTML = renderPixelSVG(TRAINER_BACK_ART, TRAINER_COLOR_PALETTE, 86);
+
+      updateBattleHUD();
+      loadNextQuestion();
+    }
+
+    function updateBattleHUD() {
+      const m = state.currentMonster;
+      document.getElementById('enemy-hp-text').textContent = `${state.enemyHp}/${m.hp}`;
+      let hpHtml = '';
+      for (let i = 0; i < m.hp; i++) {
+        const alive = i < state.enemyHp;
+        hpHtml += `<span class="inline-block w-4 h-4 rounded-full border-2 border-slate-900 relative overflow-hidden" style="background:${alive ? '#ef4444' : '#cbd5e1'}">
+          <span class="block w-full h-[46%] mt-[54%] bg-white border-t border-slate-900"></span>
+        </span>`;
+      }
+      document.getElementById('enemy-hp-icons').innerHTML = hpHtml;
+      document.getElementById('player-caught-count').textContent = state.sessionCaught;
+      document.getElementById('player-score').textContent = state.sessionScore;
+      updateBagCountersUI();
+    }
+
+    function loadNextQuestion() {
+      clearAutoNext();
+      if (state.questionPool.length === 0) {
+        state.questionPool = shuffleArray([...QUESTIONS]);
+      }
+      const qObj = state.questionPool.pop();
+      state.currentQuestion = qObj;
+      state.phase = 'quiz';
+
+      state.currentChoices = shuffleArray([
+        { text: qObj.a, isCorrect: true },
+        ...qObj.d.map((t) => ({ text: t, isCorrect: false }))
+      ]);
+
+      document.getElementById('quiz-topic').textContent = `[${qObj.topic}]`;
+      document.getElementById('quiz-progress').textContent = `ตอบแล้ว ${state.answeredTotal} ข้อ`;
+      document.getElementById('quiz-question').textContent = qObj.q;
+
+      const diagramBox = document.getElementById('quiz-diagram-box');
+      if (qObj.diagram && DIAGRAMS[qObj.diagram]) {
+        diagramBox.innerHTML = DIAGRAMS[qObj.diagram];
+        diagramBox.classList.remove('hidden');
+      } else {
+        diagramBox.classList.add('hidden');
+        diagramBox.innerHTML = '';
+      }
+
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      renderChoices();
+    }
+
+    function renderChoices() {
+      const labels = ['ก', 'ข', 'ค', 'ง'];
+      const container = document.getElementById('quiz-choices');
+      container.innerHTML = '';
+      state.currentChoices.forEach((c, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn text-left px-3 py-2.5 text-sm font-bold leading-snug flex items-start gap-2';
+        btn.innerHTML = `<span class="bg-slate-900 text-amber-300 text-xs px-1.5 py-0.5 rounded shrink-0">${labels[idx]}</span><span>${c.text}</span>`;
+        btn.onclick = () => submitAnswer(idx);
+        container.appendChild(btn);
+      });
+    }
+
+    function submitAnswer(idx) {
+      if (state.phase !== 'quiz' || state.bagOpen) return;
+      state.phase = 'feedback';
+      state.answeredTotal += 1;
+
+      const choice = state.currentChoices[idx];
+      const qObj = state.currentQuestion;
+      const buttons = document.querySelectorAll('#quiz-choices button');
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (state.currentChoices[i].isCorrect) b.classList.add('correct');
+        else if (i === idx && !choice.isCorrect) b.classList.add('wrong');
+      });
+
+      const fb = document.getElementById('quiz-feedback');
+      const fbTitle = document.getElementById('quiz-feedback-title');
+      const fbDesc = document.getElementById('quiz-feedback-desc');
+      const nextBtn = document.getElementById('btn-next-q');
+      fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-700', 'text-emerald-950', 'bg-rose-50', 'border-rose-700', 'text-rose-950');
+
+      if (choice.isCorrect) {
+        state.answeredCorrect += 1;
+        state.enemyHp = Math.max(0, state.enemyHp - 1);
+        state.sessionScore += 50;
+        sfx.correct();
+        setTimeout(() => sfx.zap(), 110);
+        triggerHitEffect();
+        updateBattleHUD();
+
+        fb.classList.add('bg-emerald-50', 'border-emerald-700', 'text-emerald-950');
+        fbTitle.textContent = `⚡ ถูกต้อง! ยิงสายฟ้าใส่ ${state.currentMonster.name} (-1 HP)`;
+        fbDesc.textContent = `คำอธิบาย: ${qObj.exp}`;
+        nextBtn.textContent = state.enemyHp <= 0 ? 'ไปจับมอนสเตอร์! ▶' : 'ข้อต่อไป ▶';
+
+        state.autoNextTimer = setTimeout(() => proceedAfterFeedback(), 1650);
+      } else {
+        sfx.wrong();
+        const playerBox = document.getElementById('player-sprite-box');
+        playerBox.classList.remove('anim-shake');
+        void playerBox.offsetWidth;
+        playerBox.classList.add('anim-shake');
+
+        fb.classList.add('bg-rose-50', 'border-rose-700', 'text-rose-950');
+        fbTitle.textContent = `❌ ยังไม่ถูก! เฉลยคือ "${qObj.a}"`;
+        fbDesc.textContent = `คำอธิบาย: ${qObj.exp}`;
+        nextBtn.textContent = 'ลองข้อใหม่ ▶';
+      }
+    }
+
+    function triggerHitEffect() {
+      const fx = document.getElementById('fx-lightning');
+      const spriteBox = document.getElementById('enemy-sprite-box');
+      const arena = document.getElementById('arena-container');
+      fx.classList.remove('hidden');
+      spriteBox.classList.remove('anim-flash');
+      arena.classList.remove('anim-shake');
+      void spriteBox.offsetWidth;
+      spriteBox.classList.add('anim-flash');
+      arena.classList.add('anim-shake');
+      setTimeout(() => fx.classList.add('hidden'), 420);
+    }
+
+    function proceedAfterFeedback() {
+      if (state.phase !== 'feedback') return;
+      clearAutoNext();
+      if (state.enemyHp <= 0) startCatchPhase();
+      else loadNextQuestion();
+    }
+
+    /* =====================================================================
+       7. ระบบจับมอนสเตอร์ (วงกลมส่ายไปมา)
+       ===================================================================== */
+    function startCatchPhase() {
+      stopCatchLoop();
+      state.phase = 'catch';
+      state.catchPaused = false;
+      const m = state.currentMonster;
+
+      document.getElementById('panel-quiz').classList.add('hidden');
+      document.getElementById('panel-catch-controls').classList.remove('hidden');
+      document.getElementById('panel-catch-controls').classList.add('flex');
+      document.getElementById('btn-stop-catch').classList.remove('hidden');
+      document.getElementById('catch-result-box').classList.add('hidden');
+      document.getElementById('catch-ball-anim').classList.add('hidden');
+      document.getElementById('catch-stars').classList.remove('hidden');
+
+      document.getElementById('catch-overlay').classList.remove('hidden');
+      document.getElementById('catch-title').textContent = `⚡ ${m.name} หมดแรงแล้ว! จับเลย!`;
+      document.getElementById('catch-difficulty-tag').textContent = m.sizeLabel;
+      const speedText = m.size === 'small' ? 'เร็ว (จับยาก!)' : m.size === 'medium' ? 'ปานกลาง' : 'ช้า (จับง่าย)';
+      document.getElementById('catch-speed-label').textContent = `ความเร็วเป้า: ${speedText}`;
+
+      const catchSize = m.size === 'small' ? 76 : m.size === 'medium' ? 96 : 112;
+      const spriteEl = document.getElementById('catch-monster-sprite');
+      spriteEl.innerHTML = renderPixelSVG(m.art, m.palette, catchSize);
+      spriteEl.style.opacity = '1';
+      spriteEl.style.transform = 'scale(1)';
+
+      state.catchZoneWidth = m.catchWidth;
+      state.catchZoneStart = 50 - m.catchWidth / 2;
+      const zoneEl = document.getElementById('catch-zone');
+      zoneEl.style.left = `${state.catchZoneStart}%`;
+      zoneEl.style.width = `${state.catchZoneWidth}%`;
+
+      state.catchPos = 10;
+      state.catchDir = 1;
+      state.catchLastTime = performance.now();
+      document.getElementById('catch-reticle').style.left = `${state.catchPos}%`;
+
+      state.catchRafId = requestAnimationFrame(catchLoop);
+    }
+
+    function catchLoop(now) {
+      if (state.phase !== 'catch' || state.catchPaused) {
+        state.catchRafId = null;
+        return;
+      }
+      const dt = Math.min(0.05, (now - state.catchLastTime) / 1000);
+      state.catchLastTime = now;
+
+      const m = state.currentMonster;
+      const speedPercentPerSec = 94 * m.catchSpeed;
+      state.catchPos += state.catchDir * speedPercentPerSec * dt;
+
+      if (state.catchPos >= 94) {
+        state.catchPos = 94;
+        state.catchDir = -1;
+      } else if (state.catchPos <= 6) {
+        state.catchPos = 6;
+        state.catchDir = 1;
+      }
+
+      document.getElementById('catch-reticle').style.left = `${state.catchPos}%`;
+      state.catchRafId = requestAnimationFrame(catchLoop);
+    }
+
+    function attemptCatch() {
+      if (state.phase !== 'catch' || state.bagOpen) return;
+      stopCatchLoop();
+      state.phase = 'catchResult';
+
+      const m = state.currentMonster;
+      const hitStart = state.catchZoneStart - 1.5;
+      const hitEnd = state.catchZoneStart + state.catchZoneWidth + 1.5;
+      const isHit = state.catchPos >= hitStart && state.catchPos <= hitEnd;
+
+      document.getElementById('btn-stop-catch').classList.add('hidden');
+      const resultBox = document.getElementById('catch-result-box');
+      const resultIcon = document.getElementById('catch-result-icon');
+      const resultTitle = document.getElementById('catch-result-title');
+      const resultDesc = document.getElementById('catch-result-desc');
+      const ballAnim = document.getElementById('catch-ball-anim');
+      const monsterEl = document.getElementById('catch-monster-sprite');
+
+      if (isHit) {
+        sfx.catchSuccess();
+        monsterEl.style.opacity = '0';
+        monsterEl.style.transform = 'scale(0.1)';
+        document.getElementById('catch-stars').classList.add('hidden');
+        ballAnim.classList.remove('hidden');
+        ballAnim.firstElementChild.classList.add('anim-wobble');
+
+        collection[m.id] = (collection[m.id] || 0) + 1;
+        saveCollection();
+        state.sessionCaught += 1;
+        state.sessionCaughtIds.push(m.id);
+        state.sessionScore += m.score;
+        updateBattleHUD();
+
+        resultIcon.innerHTML = `<div class="w-14 h-14 rounded-xl border-2 border-slate-900 flex items-center justify-center shadow" style="background:${m.badgeBg}">${renderPixelSVG(m.art, m.palette, 44)}</div>`;
+        resultTitle.textContent = `🎉 จับ ${m.name} สำเร็จ!`;
+        resultDesc.textContent = `ได้รับตราสัญลักษณ์เข้ากระเป๋าแล้ว (+${m.score} คะแนน)`;
+      } else {
+        sfx.catchFail();
+        monsterEl.style.transform = 'translateX(90px) scale(0.45)';
+        monsterEl.style.opacity = '0';
+
+        resultIcon.innerHTML = `<div class="text-4xl">💨</div>`;
+        resultTitle.textContent = `พลาด! ${m.name} หนีไปแล้ว...`;
+        resultDesc.textContent = 'ไม่เป็นไร! กดไปต่อเพื่อสุ่มเจอมอนสเตอร์ตัวใหม่ได้เลย';
+      }
+
+      resultBox.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       8. กระเป๋าสะสม (Badge Bag Modal)
+       ===================================================================== */
+    function openBag() {
+      sfx.click();
+      state.bagOpen = true;
+      if (state.phase === 'catch') {
+        state.catchPaused = true;
+        stopCatchLoop();
+      }
+      renderBagGrid();
+      updateBagCountersUI();
+      document.getElementById('confirm-reset-area').classList.add('hidden');
+      document.getElementById('btn-reset-bag').classList.remove('hidden');
+      document.getElementById('modal-bag').classList.remove('hidden');
+    }
+
+    function closeBag(silent = false) {
+      if (!silent && state.bagOpen) sfx.click();
+      state.bagOpen = false;
+      document.getElementById('modal-bag').classList.add('hidden');
+      if (state.phase === 'catch' && state.catchPaused && state.screen === 'battle') {
+        state.catchPaused = false;
+        state.catchLastTime = performance.now();
+        state.catchRafId = requestAnimationFrame(catchLoop);
+      }
+    }
+
+    function renderBagGrid() {
+      const grid = document.getElementById('bag-grid');
+      grid.innerHTML = '';
+      MONSTERS.forEach((m) => {
+        const count = collection[m.id] || 0;
+        const unlocked = count > 0;
+        const card = document.createElement('div');
+        card.className = `rounded-xl border-2 p-2 flex flex-col items-center text-center ${unlocked ? 'border-slate-900 shadow-sm' : 'border-dashed border-slate-400 bg-slate-100'}`;
+        if (unlocked) card.style.backgroundColor = m.badgeBg;
+
+        const artHtml = unlocked
+          ? renderPixelSVG(m.art, m.palette, 50)
+          : `<div class="w-[50px] h-[50px] flex items-center justify-center opacity-20 brightness-0">${renderPixelSVG(m.art, m.palette, 46)}</div>`;
+
+        card.innerHTML = `
+          <div class="relative">
+            ${artHtml}
+            ${unlocked ? `<span class="absolute -top-1 -right-2 bg-slate-900 text-amber-300 font-pixel text-[10px] px-1 rounded">×${count}</span>` : ''}
+          </div>
+          <div class="font-bold text-xs mt-1 leading-tight text-slate-900">${unlocked ? m.name : '???'}</div>
+          <div class="text-[10px] text-slate-600 leading-tight">${m.size === 'small' ? 'ตัวเล็ก' : m.size === 'medium' ? 'ตัวกลาง' : 'ตัวใหญ่'}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function requestResetBag() {
+      document.getElementById('btn-reset-bag').classList.add('hidden');
+      document.getElementById('confirm-reset-area').classList.remove('hidden');
+      document.getElementById('confirm-reset-area').classList.add('flex');
+    }
+
+    function cancelResetBag() {
+      document.getElementById('confirm-reset-area').classList.add('hidden');
+      document.getElementById('confirm-reset-area').classList.remove('flex');
+      document.getElementById('btn-reset-bag').classList.remove('hidden');
+    }
+
+    function confirmResetBag() {
+      collection = {};
+      saveCollection();
+      cancelResetBag();
+      renderBagGrid();
+      updateBagCountersUI();
+    }
+
+    /* =====================================================================
+       9. หน้าสรุปคะแนน & คัดลอกส่งครูในแชต LINE
+       ===================================================================== */
+    function confirmEndGame() {
+      sfx.click();
+      if (state.screen === 'start') return;
+      document.getElementById('modal-end-confirm').classList.remove('hidden');
+    }
+
+    function closeEndConfirm() {
+      document.getElementById('modal-end-confirm').classList.add('hidden');
+    }
+
+    function executeEndGame() {
+      sfx.click();
+      stopCatchLoop();
+      clearAutoNext();
+      closeBag(true);
+      closeEndConfirm();
+
+      const unique = getUniqueBadgeCount();
+      const accuracy = state.answeredTotal > 0 ? Math.round((state.answeredCorrect / state.answeredTotal) * 100) : 0;
+
+      let rank = 'นักฝึกหัดไฟฟ้า ⚡';
+      if (state.sessionScore >= 1200 || unique >= 8) rank = 'ปรมาจารย์สายฟ้า 🏆';
+      else if (state.sessionScore >= 500 || unique >= 4) rank = 'วิศวกรไฟฟ้าจิ๋ว 🔧';
+
+      document.getElementById('summary-player-label').textContent = state.playerName ? `ผู้เล่น: ${state.playerName}` : 'ผู้เล่น: ไม่ระบุชื่อ';
+      document.getElementById('summary-rank').textContent = `ฉายา: ${rank}`;
+      document.getElementById('sum-caught').textContent = state.sessionCaught;
+      document.getElementById('sum-unique').textContent = unique;
+      document.getElementById('sum-score').textContent = state.sessionScore;
+      document.getElementById('sum-correct').textContent = state.answeredCorrect;
+      document.getElementById('sum-total').textContent = state.answeredTotal;
+      document.getElementById('sum-accuracy').textContent = `${accuracy}%`;
+
+      const listEl = document.getElementById('sum-monsters-list');
+      if (state.sessionCaughtIds.length === 0) {
+        listEl.innerHTML = '<span class="text-xs text-slate-500">ยังจับมอนสเตอร์ไม่ได้ในรอบนี้ ลองใหม่อีกครั้งนะ!</span>';
+      } else {
+        listEl.innerHTML = state.sessionCaughtIds.map((id) => {
+          const m = MONSTERS.find((x) => x.id === id);
+          return `<div class="flex flex-col items-center p-1.5 rounded-lg border-2 border-slate-900" style="background:${m.badgeBg}">
+            ${renderPixelSVG(m.art, m.palette, 36)}
+            <span class="text-[10px] font-bold mt-0.5 text-slate-900">${m.name}</span>
+          </div>`;
+        }).join('');
+      }
+
+      showScreen('summary');
+    }
+
+    function copySummaryToClipboard() {
+      const unique = getUniqueBadgeCount();
+      const accuracy = state.answeredTotal > 0 ? Math.round((state.answeredCorrect / state.answeredTotal) * 100) : 0;
+      const nameText = state.playerName || 'ไม่ระบุชื่อ';
+      const summaryText =
+`⚡ สรุปผลเกมโวลต์แคตเชอร์ ม.3 (VOLT CATCHER)
+👤 ผู้เล่น: ${nameText}
+🏆 คะแนนรวม: ${state.sessionScore} คะแนน
+✅ ตอบถูก: ${state.answeredCorrect}/${state.answeredTotal} ข้อ (${accuracy}%)
+🎯 จับมอนสเตอร์รอบนี้: ${state.sessionCaught} ตัว
+🎒 ตราสัญลักษณ์สะสม: ${unique}/10 แบบ`;
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = summaryText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('คัดลอกสรุปคะแนนแล้ว! นำไปวางส่งครูใน LINE ได้เลย ✅');
+      } catch (e) {
+        showToast('คัดลอกไม่สำเร็จ กรุณาแคปหน้าจอส่งครูแทนครับ');
+      }
+    }
+
+    // เริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
+    window.addEventListener('load', () => {
+      updateBagCountersUI();
+      renderStartPreview();
+      showScreen('start');
+    });
+  </script>
+</body>
+</html>
